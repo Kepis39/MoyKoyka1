@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>МояКойка — Аренда общежитий в Калининградской области</title>
+    <link rel="preload" href="style.css" as="style">
+    <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" as="style" crossorigin="anonymous">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <style>
+        #loading-screen {
+            position: fixed; inset: 0; background: #F9FAFB; z-index: 9999;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            transition: opacity .3s ease;
+        }
+        [data-theme="dark"] #loading-screen { background: #1A1D24; }
+        #loading-screen .spinner {
+            width: 48px; height: 48px; border: 4px solid #E5E7EB;
+            border-top-color: #3B82F6; border-radius: 50%;
+            animation: spin .8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        #loading-screen p { margin-top: 16px; color: #6B7280; font-size: .9375rem; }
+    </style>
+</head>
+<body>
+    <div id="loading-screen">
+        <div class="spinner"></div>
+        <p>Загрузка МояКойка...</p>
+    </div>
+
+    <!-- Тестовый режим -->
+    <div id="test-mode-modal" class="modal-overlay">
+    <div class="modal-box">
+        <div style="width: 80px; height: 80px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; font-size: 2.5rem;">🔧</div>
+        <h3>Тестовый режим</h3>
+        <p style="color: var(--text-secondary); margin-bottom: 24px;">
+            Сайт МояКойка находится в тестовом режиме.<br>
+            Некоторые функции могут быть недоступны.<br>
+            Спасибо за понимание!
+        </p>
+        <button class="btn-primary btn-block" onclick="dismissTestMode()">Понятно, продолжить</button>
+        <p style="margin-top: 16px; font-size: 0.875rem; color: var(--text-secondary);">или нажмите в любое место экрана</p>
+    </div>
+</div>
+
+    <!-- Уведомления -->
+    <div id="notifications-panel" class="notifications-panel hidden">
+        <div class="notifications-header">
+            <h4>Уведомления</h4>
+            <button onclick="clearAllNotifications()" class="btn-text">Очистить</button>
+        </div>
+        <div id="notifications-list" class="notifications-list"></div>
+    </div>
+
+    <button class="icon-btn moderator-only hidden" id="support-badge-btn" onclick="navigateTo('support-admin')" style="position:relative;">
+    <i class="fa-solid fa-headset"></i>
+    <span class="badge hidden" id="support-badge">0</span>
+</button>
+
+    <!-- Header -->
+    <header class="main-header">
+        <div class="container header-content">
+            <a href="#home" class="logo">
+                <i class="fa-solid fa-bed"></i>
+                <span>МояКойка</span>
+            </a>
+    <nav class="main-nav">
+    <a href="#home" class="nav-link">Главная</a>
+    <a href="#search" class="nav-link">Поиск</a>
+    <a href="#favorites" class="nav-link tenant-only landlord-only hidden">Избранное</a>
+    <a href="#my-room" class="nav-link tenant-only hidden">Моя комната</a>
+    <a href="#my-ads" class="nav-link landlord-only hidden">Мои объявления</a>
+    <a href="#chats" class="nav-link">Чаты</a>
+    <a href="#support" class="tenant-only landlord-only hidden">Поддержка</a>
+<a href="#support-admin" class="moderator-only hidden">Чат поддержки</a>
+    <a href="#moderation" class="nav-link moderator-only hidden">Модерация</a>
+</nav>
+<div class="header-actions">
+    <button class="icon-btn" id="notif-btn" onclick="toggleNotifications()">
+        <i class="fa-solid fa-bell"></i>
+        <span class="badge hidden" id="notif-badge">0</span>
+    </button>
+    <button class="icon-btn" id="theme-toggle" onclick="toggleTheme()">
+        <i class="fa-solid fa-moon" id="theme-icon"></i>
+    </button>
+    <div id="auth-buttons">
+        <a href="#login" class="btn-outline">Войти</a>
+        <a href="#register" class="btn-primary">Регистрация</a>
+    </div>
+    <div class="user-menu hidden" id="user-menu">
+        <img id="header-avatar" class="avatar-small" onclick="toggleDropdown()" alt="avatar">
+        <div class="dropdown hidden" id="dropdown-menu">
+            <a href="#profile"><i class="fa-solid fa-user"></i>Профиль</a>
+            <a href="#settings"><i class="fa-solid fa-gear"></i>Настройки</a>
+            <a href="#identity" class="tenant-only landlord-only hidden"><i class="fa-solid fa-id-card"></i>Верификация</a>
+            <a href="#friends"><i class="fa-solid fa-user-group"></i>Друзья</a>
+            <a href="#find-friends"><i class="fa-solid fa-magnifying-glass"></i>Поиск друзей</a>
+            <a href="#friend-requests" style="display:flex;align-items:center;justify-content:space-between;">
+                <span style="display:flex;align-items:center;gap:12px;"><i class="fa-solid fa-envelope"></i>Заявки в друзья</span>
+                <span class="badge hidden" id="friend-request-badge" style="position:static;margin:0;">0</span>
+            </a>
+            <a href="#support" class="tenant-only landlord-only hidden"><i class="fa-solid fa-life-ring"></i>Техподдержка</a>
+            <hr>
+            <a href="#" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i>Выйти</a>
+        </div>
+    </div>
+</div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main id="app" class="container"></main>
+
+    <!-- Toast -->
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- Confirm Modal -->
+    <div id="confirm-modal" class="modal-overlay hidden" style="z-index: 1100;">
+        <div class="modal-box" style="text-align: left; max-width: 400px;">
+            <h3 id="confirm-title" style="margin-bottom: 8px;">Подтвердите действие</h3>
+            <p id="confirm-message" style="color: var(--text-secondary); margin-bottom: 24px;"></p>
+            <div style="display: flex; gap: 12px;">
+                <button class="btn-outline btn-block" onclick="closeConfirm()">Отмена</button>
+                <button class="btn-primary btn-block" id="confirm-yes-btn" style="background: var(--danger);">Да, удалить</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="data.js" defer></script>
+    <script src="auth.js" defer></script>
+    <script src="router.js" defer></script>
+    <script src="app.js" defer></script>
+
+
+
+
+
+<div id="block-modal" class="modal-overlay hidden">
+    <div class="modal-box" style="max-width:480px;">
+        <h3><i class="fa-solid fa-ban" style="color:var(--danger);"></i> Заблокировать объявление</h3>
+        <p style="color:var(--text-secondary);margin-bottom:16px;">Укажите причину блокировки:</p>
+        <textarea id="block-reason" rows="4" placeholder="Причина блокировки..." style="width:100%;margin-bottom:16px;"></textarea>
+        <div style="display:flex;gap:12px;">
+            <button class="btn-outline btn-block" onclick="closeBlockModal()">Отмена</button>
+            <button class="btn-danger btn-block" id="block-confirm-btn">Заблокировать</button>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно уведомления о блокировке -->
+<div id="block-notification-modal" class="modal-overlay hidden">
+    <div class="modal-box" style="max-width:480px;">
+        <h3><i class="fa-solid fa-ban" style="color:var(--danger);"></i> Объявление заблокировано</h3>
+        <div id="block-notification-content" style="margin:16px 0;padding:16px;background:rgba(239,68,68,0.1);border:1px solid var(--danger);border-radius:var(--radius-sm);text-align:left;">
+        </div>
+        <button class="btn-primary btn-block" onclick="closeBlockNotification()">Понятно</button>
+    </div>
+</div>
+
+
+
+
+</body>
+</html>
